@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>模型预测D值</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            margin: 0;
+            min-height: 100vh;
+            /* 学术蓝色渐变背景 */
+            background: linear-gradient(135deg, #b3c6e7 0%, #e0e7ff 100%);
+            /* 叠加分子结构SVG背景 */
+            background-image:
+                linear-gradient(135deg, #b3c6e7 0%, #e0e7ff 100%),
+                url('data:image/svg+xml;utf8,<svg width="600" height="600" xmlns="http://www.w3.org/2000/svg"><g stroke="%2399aabb" stroke-width="2" fill="none" opacity="0.18"><circle cx="100" cy="100" r="30"/><circle cx="200" cy="180" r="18"/><circle cx="350" cy="120" r="22"/><circle cx="500" cy="200" r="28"/><circle cx="400" cy="400" r="32"/><circle cx="180" cy="400" r="20"/><line x1="100" y1="100" x2="200" y2="180"/><line x1="200" y1="180" x2="350" y2="120"/><line x1="350" y1="120" x2="500" y2="200"/><line x1="200" y1="180" x2="180" y2="400"/><line x1="180" y1="400" x2="400" y2="400"/><line x1="400" y1="400" x2="500" y2="200"/></g></svg>');
+            background-size: cover, 600px 600px;
+            background-repeat: no-repeat, repeat;
+            background-attachment: fixed;
+        }
+        /* 确保表单控件与按钮等也使用 Predict 字体（有些浏览器不继承） */
+        h1, h2, h3, h4, h5, h6,
+        label,
+        input, select, button,
+        #result, #result_reg, #result_cls,
+        .container {
+            font-family: 'Times New Roman', Times, serif;
+        }
+        .container {
+            background: #fff;
+            padding: 36px 30px 30px 30px;
+            border-radius: 18px;
+            max-width: 420px;
+            margin: 48px auto;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.18);
+            transition: box-shadow 0.3s;
+        }
+        .container:hover {
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.22);
+        }
+        h2 {
+            text-align: center;
+            color: #3b3b5c;
+            margin-bottom: 24px;
+            letter-spacing: 2px;
+        }
+        label {
+            display: block;
+            margin-top: 16px;
+            color: #444;
+            font-weight: 500;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            margin-top: 7px;
+            border-radius: 6px;
+            border: 1.5px solid #c7d0e1;
+            background: #f4f7fb;
+            font-size: 15px;
+            transition: border 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+        input:focus, select:focus {
+            border: 1.5px solid #6c63ff;
+            box-shadow: 0 0 0 2px #e0e7ff;
+            background: #fff;
+        }
+        button {
+            margin-top: 28px;
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(90deg, #6c63ff 0%, #48c6ef 100%);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 8px #c7d0e1;
+            transition: background 0.2s, transform 0.15s;
+        }
+        button:hover {
+            background: linear-gradient(90deg, #48c6ef 0%, #6c63ff 100%);
+            transform: translateY(-2px) scale(1.03);
+        }
+        #result {
+            margin-top: 28px;
+            font-size: 22px;
+            text-align: center;
+            color: #fff;
+            background: linear-gradient(90deg, #6c63ff 0%, #48c6ef 100%);
+            border-radius: 6px;
+            padding: 16px 0;
+            min-height: 32px;
+            box-shadow: 0 2px 8px #c7d0e1;
+            letter-spacing: 1px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        @media (max-width: 600px) {
+            .container {
+                max-width: 98vw;
+                padding: 18px 6vw 18px 6vw;
+                margin: 18px auto;
+            }
+            h2 { font-size: 22px; }
+            #result { font-size: 18px; padding: 10px 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Predicted Algal Bacterial Aerobic Granular Sludge Size</h2>
+    <form id="predictForm">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px;margin-bottom:18px;">
+            <div style="display:flex;flex-direction:column;">
+                <label style="font-size:14px;margin-bottom:5px;color:#333;font-weight:500;">MLSS</label>
+                <input type="number" step="any" name="MLSS" required style="padding:8px 10px;font-size:15px;">
+            </div>
+            <div style="display:flex;flex-direction:column;">
+                <label style="font-size:14px;margin-bottom:5px;color:#333;font-weight:500;">Total Chl</label>
+                <input type="number" step="any" name="Total Chl" required style="padding:8px 10px;font-size:15px;">
+            </div>
+            <div style="display:flex;flex-direction:column;">
+                <label style="font-size:14px;margin-bottom:5px;color:#333;font-weight:500;">COD remove</label>
+                <input type="number" step="any" name="COD remove" required style="padding:8px 10px;font-size:15px;">
+            </div>
+            <div style="display:flex;flex-direction:column;">
+                <label style="font-size:14px;margin-bottom:5px;color:#333;font-weight:500;">NH4+-N remove</label>
+                <input type="number" step="any" name="NH4+-N remove" required style="padding:8px 10px;font-size:15px;">
+            </div>
+            <div style="display:flex;flex-direction:column;">
+                <label style="font-size:14px;margin-bottom:5px;color:#333;font-weight:500;">PN/PS</label>
+                <input type="number" step="any" name="PN/PS" required style="padding:8px 10px;font-size:15px;">
+            </div>
+            <div style="display:flex;flex-direction:column;">
+                <label style="font-size:14px;margin-bottom:5px;color:#333;font-weight:500;">EPS</label>
+                <input type="number" step="any" name="EPS" required style="padding:8px 10px;font-size:15px;">
+            </div>
+            <div style="display:flex;flex-direction:column;">
+                <label style="font-size:14px;margin-bottom:5px;color:#333;font-weight:500;">SVI30</label>
+                <input type="number" step="any" name="SVI30" required style="padding:8px 10px;font-size:15px;">
+            </div>
+            <div style="display:flex;flex-direction:column;">
+                <label style="font-size:14px;margin-bottom:5px;color:#333;font-weight:500;">PN</label>
+                <input type="number" step="any" name="PN" required style="padding:8px 10px;font-size:15px;">
+            </div>
+            <div style="display:flex;flex-direction:column;">
+                <label style="font-size:14px;margin-bottom:5px;color:#333;font-weight:500;">PS</label>
+                <input type="number" step="any" name="PS" required style="padding:8px 10px;font-size:15px;">
+            </div>
+        </div>
+        <label style="margin-top:8px;">Select Model
+            <select name="model" required>
+                <option value="Random Forest">Random Forest</option>
+                <option value="HGBDT">HGBDT</option>
+                <option value="XGBoost">XGBoost</option>
+                <option value="CatBoost">CatBoost</option>
+            </select>
+        </label>
+        <button type="submit">Predict</button>
+    </form>
+    <div id="result_reg" style="margin-top:28px;font-size:20px;text-align:center;color:#fff;background:linear-gradient(90deg,#6c63ff 0%,#48c6ef 100%);border-radius:6px;padding:12px 0;min-height:28px;box-shadow:0 2px 8px #c7d0e1;letter-spacing:1px;font-weight:700;transition:background 0.2s;">
+        <span style="font-size:15px;color:#e0e7ff;display:block;margin-bottom:2px;">Predicted ABGS size (μm)</span>
+        <span id="reg_value"></span>
+    </div>
+    <div id="result_cls" style="margin-top:18px;font-size:20px;text-align:center;color:#fff;background:linear-gradient(90deg,#48c6ef 0%,#6c63ff 100%);border-radius:6px;padding:12px 0;min-height:28px;box-shadow:0 2px 8px #c7d0e1;letter-spacing:1px;font-weight:700;transition:background 0.2s;">
+        <span style="font-size:15px;color:#e0e7ff;display:block;margin-bottom:2px;">Predicted ABGS size Classification</span>
+        <span id="cls_value"></span>
+    </div>
+</div>
+<script>
+    document.getElementById('predictForm').onsubmit = async function(e) {
+        e.preventDefault();
+        const form = e.target;
+        const data = {
+            'MLSS': form['MLSS'].value,
+            'Total Chl': form['Total Chl'].value,
+            'COD remove': form['COD remove'].value,
+            'NH4+-N remove': form['NH4+-N remove'].value,
+            'PN/PS': form['PN/PS'].value,
+            'EPS': form['EPS'].value,
+            'SVI30': form['SVI30'].value,
+            'PN': form['PN'].value,
+            'PS': form['PS'].value,
+            'model': form['model'].value
+        };
+        document.getElementById('reg_value').innerText = 'Predicting (regression)...';
+        document.getElementById('cls_value').innerText = 'Predicting (classification)...';
+        // Regression prediction
+        try {
+            const respReg = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({...data, task_type: 'regression'})
+            });
+            const resReg = await respReg.json();
+            if (respReg.ok) {
+                document.getElementById('reg_value').innerText = resReg.result;
+            } else {
+                document.getElementById('reg_value').innerText = 'Regression error: ' + (resReg.error || 'Unknown error');
+            }
+        } catch (err) {
+            document.getElementById('reg_value').innerText = 'Regression request failed: ' + err;
+        }
+        // Classification prediction (HGBDT does not support classification)
+        // 已移除HGBDT分类限制
+        try {
+            const respCls = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({...data, task_type: 'classification'})
+            });
+            const resCls = await respCls.json();
+            if (respCls.ok) {
+                let label = '';
+                if (resCls.result === 0) label = 'Small';
+                else if (resCls.result === 1) label = 'Medium';
+                else if (resCls.result === 2) label = 'Large';
+                else label = resCls.result;
+                document.getElementById('cls_value').innerText = label;
+            } else {
+                document.getElementById('cls_value').innerText = 'Classification error: ' + (resCls.error || 'Unknown error');
+            }
+        } catch (err) {
+            document.getElementById('cls_value').innerText = 'Classification request failed: ' + err;
+        }
+    }
+</script>
+</body>
+</html> 
